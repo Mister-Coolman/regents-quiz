@@ -484,6 +484,8 @@ def generate_pdf(questions, answer_key=False):
         _answer_sheet(pdf, mcqs, bool(crqs), multi_subject)
     if answer_key:
         _answer_key(pdf, numbered, multi_subject)
+    # The last page's footer is drawn on output: there is no next page to go on to.
+    pdf.show_continue = False
 
     # fpdf 1.x returns the document as a latin-1 string when dest="S".
     return pdf.output(dest="S").encode("latin-1")
