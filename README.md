@@ -13,7 +13,8 @@ implemented behind a feature flag and is off by default.
   English. Follow-ups can reuse the previous subject, topic, and question type.
   Math sets prefer questions not yet served in the current session.
 - View question images cropped from official exams; download math practice sets
-  as PDFs generated on demand.
+  as PDFs generated on demand. The answer key page is opt-in: a separate
+  "PDF with answer key" link (`/api/download?ids=…&key=1`) adds it.
 - Check multiple-choice answers on the server. Answer keys, full explanations,
   and rubrics are omitted from the initial question payload; `/api/check`
   releases feedback for the submitted question.

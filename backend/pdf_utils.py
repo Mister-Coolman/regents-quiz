@@ -2,7 +2,8 @@
 
 Cover page, Part I (multiple choice, several to a page with room for
 computations), Part II (constructed response, with work space), a bubble
-answer sheet, and the answer key on the last page so it can be torn off.
+answer sheet and, only when asked for, the answer key on the last page so it
+can be torn off.
 
 Each question is a 300-DPI crop from the original exam. The crop already
 carries the question's number on that exam in bold, so the set doesn't
@@ -219,7 +220,7 @@ class ExamPDF(FPDF):
         self.set_xy(MARGIN_X, y + h + after)
 
 
-def _cover(pdf, title, questions, mcqs, crqs):
+def _cover(pdf, title, questions, mcqs, crqs, answer_key):
     pdf.add_page()
     pdf.set_y(30)
     pdf.set_font("Times", "", 12)
@@ -266,7 +267,8 @@ def _cover(pdf, title, questions, mcqs, crqs):
         if "Geometry" in subjects:
             tools = "a graphing calculator, a straightedge (ruler) and a compass"
         notes.append(f"As on the exam, {tools} should be available.")
-    notes.append("The answer key is on the last page. Remove it before you begin.")
+    if answer_key:
+        notes.append("The answer key is on the last page. Remove it before you begin.")
 
     for note in notes:
         pdf.set_x(MARGIN_X)
@@ -428,12 +430,12 @@ def _answer_key(pdf, numbered, multi_subject):
         pdf.set_draw_color(*INK)
 
 
-def pdf_filename(questions):
+def pdf_filename(questions, answer_key=False):
     slug = re.sub(r"[^a-z0-9]+", "-", _set_title(questions).lower().replace(" and ", " ")).strip("-")
-    return f"{slug}-practice.pdf"
+    return f"{slug}-practice{'-with-key' if answer_key else ''}.pdf"
 
 
-def generate_pdf(questions):
+def generate_pdf(questions, answer_key=False):
     """Build the PDF in memory and return it as bytes.
 
     Nothing is written to disk. Fly machines have no mounted volume, so a
@@ -457,7 +459,7 @@ def generate_pdf(questions):
     pdf.set_title(_text(f"{title} Practice"))
     pdf.set_creator("Regents Prep")
 
-    _cover(pdf, title, questions, mcqs, crqs)
+    _cover(pdf, title, questions, mcqs, crqs, answer_key)
     pdf.show_folio = True
     pdf.show_continue = True
 
@@ -480,7 +482,8 @@ def generate_pdf(questions):
     if mcqs:
         pdf.show_continue = False
         _answer_sheet(pdf, mcqs, bool(crqs), multi_subject)
-    _answer_key(pdf, numbered, multi_subject)
+    if answer_key:
+        _answer_key(pdf, numbered, multi_subject)
 
     # fpdf 1.x returns the document as a latin-1 string when dest="S".
     return pdf.output(dest="S").encode("latin-1")
