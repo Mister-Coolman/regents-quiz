@@ -43,6 +43,8 @@ code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE/static/$IMG")
 
 code=$(curl -s -o "$TMP/p.pdf" -w "%{http_code}" "$BASE/api/download?ids=$QID")
 [[ "$code" == 200 ]] && head -c 4 "$TMP/p.pdf" | grep -q "%PDF" || fail "download returned $code"
+code=$(curl -s -o "$TMP/k.pdf" -w "%{http_code}" "$BASE/api/download?ids=$QID&key=1")
+[[ "$code" == 200 ]] && head -c 4 "$TMP/k.pdf" | grep -q "%PDF" || fail "download with key returned $code"
 echo "[smoke] image and PDF ok"
 
 # ELA, only once it is switched on (one more LLM call).

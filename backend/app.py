@@ -353,14 +353,20 @@ def query():
     # The link carries the question ids rather than a generated filename, so the
     # PDF is rebuilt on demand at download time. Nothing is stored on disk, and
     # the link keeps working across restarts and redeploys.
-    download_url = url_for('download', ids=",".join(str(q["id"]) for q in questions), _external=True)
+    ids = ",".join(str(q["id"]) for q in questions)
+    download_url = url_for('download', ids=ids, _external=True)
+    key_url = url_for('download', ids=ids, key=1, _external=True)
     print(f"[INFO] Download URL: {download_url}")
 
     label = topic or subject
     type_part = f"{qtype} " if qtype else ""
     topic_part = f" on '{escape(label)}'" if label else ""
+    # The answer key is opt-in, so the default printable set doesn't hand
+    # over the answers that /api/check otherwise holds back.
     pdf_link = (f"<a href='{escape(download_url, quote=True)}' target='_blank' rel='noopener'>"
-                f"Open as PDF<span class='sr-only'> (opens in a new tab)</span></a>")
+                f"Open as PDF<span class='sr-only'> (opens in a new tab)</span></a>"
+                f" · <a href='{escape(key_url, quote=True)}' target='_blank' rel='noopener'>"
+                f"PDF with answer key<span class='sr-only'> (opens in a new tab)</span></a>")
 
     opener = safe_reply(reply, len(questions))
     if opener:
@@ -425,7 +431,8 @@ def download():
     """Rebuild the PDF from the question ids in the link.
 
     Ids are plain integers looked up in the questions table, so there is no
-    filesystem path to traverse and no stored file to go missing.
+    filesystem path to traverse and no stored file to go missing. The answer
+    key page is left out unless the link asks for it with ?key=1.
     """
     raw = request.args.get('ids', '').strip()
     if not raw:
@@ -445,11 +452,12 @@ def download():
     if any(q["subject"] not in PDF_SUBJECTS for q in questions):
         return jsonify({"error": "PDFs are only available for math practice sets."}), 400
 
-    pdf_bytes = generate_pdf(questions)
+    answer_key = request.args.get('key') == '1'
+    pdf_bytes = generate_pdf(questions, answer_key=answer_key)
     return send_file(
         io.BytesIO(pdf_bytes),
         as_attachment=False,
-        download_name=pdf_filename(questions),
+        download_name=pdf_filename(questions, answer_key),
         mimetype="application/pdf",
         max_age=3600,
     )
